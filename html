@@ -1,0 +1,996 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Calculadora de Porcentajes</title>
+  <style>
+    :root{
+      --bg: #0b1220;
+      --card: rgba(255,255,255,0.08);
+      --stroke: rgba(255,255,255,0.14);
+      --text: rgba(255,255,255,0.92);
+      --muted: rgba(255,255,255,0.65);
+      --accent: #76b7ff;
+      --ok: #6dffb0;
+      --shadow: 0 20px 60px rgba(0,0,0,0.45);
+      --radius: 18px;
+    }
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background: radial-gradient(1200px 800px at 20% -10%, rgba(118,183,255,0.25), transparent 55%),
+                  radial-gradient(900px 650px at 100% 10%, rgba(109,255,176,0.14), transparent 55%),
+                  radial-gradient(900px 650px at 10% 110%, rgba(255,107,107,0.12), transparent 55%),
+                  var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .wrap{
+      max-width: 860px;
+      margin: 0 auto;
+      padding: max(18px, env(safe-area-inset-top)) 16px max(22px, env(safe-area-inset-bottom));
+      display:grid;
+      gap: 12px;
+    }
+
+    header{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+      margin: 10px 0 6px;
+    }
+
+    .title{ display:flex; flex-direction:column; gap:6px; min-width: 0; }
+    h1{ margin:0; font-size: 22px; letter-spacing: -0.02em; line-height:1.15; }
+    .subtitle{ margin:0; color: var(--muted); font-size: 13px; line-height:1.35; }
+
+    .pill{
+      flex:0 0 auto;
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:10px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--stroke);
+      color: var(--muted);
+      font-size: 12px;
+      user-select:none;
+      white-space:nowrap;
+    }
+    .dot{
+      width:9px;height:9px;border-radius:50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 6px rgba(118,183,255,0.12);
+    }
+
+    .card{
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    .topbar{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--stroke);
+      flex-wrap:wrap;
+    }
+    .topbar .left{
+      display:flex;
+      flex-direction:column;
+      gap:2px;
+      min-width: 0;
+    }
+    .topbar .left strong{ font-size:14px; }
+    .topbar .left span{ color: var(--muted); font-size:12px; }
+    .toggles{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:flex-end;
+    }
+
+    .tabs{
+      display:flex;
+      gap:8px;
+      padding: 10px;
+      border-bottom: 1px solid var(--stroke);
+      overflow:auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar{ display:none; }
+
+    .tab{
+      appearance:none;
+      border: 1px solid transparent;
+      background: rgba(255,255,255,0.06);
+      color: var(--muted);
+      padding: 10px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      white-space: nowrap;
+      cursor:pointer;
+      transition: 180ms ease;
+    }
+    .tab[aria-selected="true"]{
+      color: var(--text);
+      background: rgba(118,183,255,0.18);
+      border-color: rgba(118,183,255,0.35);
+    }
+    .tab:active{ transform: scale(0.98); }
+
+    .pane{ padding: 14px 14px 16px; display:none; }
+    .pane.active{ display:block; }
+
+    .grid{ display:grid; grid-template-columns: 1fr; gap: 10px; }
+    .row{ display:grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 420px){ .row{ grid-template-columns: 1fr; } }
+
+    label{
+      display:block;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0 0 6px;
+    }
+
+    input{
+      width:100%;
+      padding: 14px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--stroke);
+      background: rgba(0,0,0,0.15);
+      color: var(--text);
+      font-size: 16px;
+      outline:none;
+      transition: 150ms ease;
+    }
+    input:focus{
+      border-color: rgba(118,183,255,0.55);
+      box-shadow: 0 0 0 4px rgba(118,183,255,0.14);
+    }
+
+    .actions{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top: 4px;
+    }
+
+    .btn{
+      appearance:none;
+      border:none;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 14px;
+      cursor:pointer;
+      transition: 160ms ease;
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      user-select:none;
+    }
+    .btn.primary{
+      background: rgba(118,183,255,0.22);
+      color: var(--text);
+      border: 1px solid rgba(118,183,255,0.35);
+    }
+    .btn.ghost{
+      background: rgba(255,255,255,0.06);
+      color: var(--muted);
+      border: 1px solid var(--stroke);
+    }
+    .btn.ok{
+      background: rgba(109,255,176,0.16);
+      border: 1px solid rgba(109,255,176,0.30);
+      color: var(--text);
+    }
+    .btn:active{ transform: scale(0.985); }
+
+    .result{
+      margin-top: 12px;
+      padding: 14px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--stroke);
+      background: rgba(0,0,0,0.18);
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .result .value{
+      font-size: 18px;
+      letter-spacing: -0.01em;
+      font-weight: 650;
+      word-break: break-word;
+    }
+    .result .hint{ font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .result .mini{ font-size: 12px; color: rgba(255,255,255,0.50); margin-top: 6px; }
+
+    .footer-note{
+      color: rgba(255,255,255,0.45);
+      font-size: 12px;
+      text-align:center;
+      padding: 2px 0 0;
+    }
+
+    /* History */
+    .history-head{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--stroke);
+      flex-wrap:wrap;
+    }
+    .history-title{ display:flex; flex-direction:column; gap:2px; }
+    .history-title strong{ font-size:14px; }
+    .history-title span{ color: var(--muted); font-size:12px; }
+
+    .history-body{ padding: 10px 10px 12px; }
+    .hlist{ display:grid; gap:8px; }
+    .hitem{
+      border: 1px solid var(--stroke);
+      background: rgba(0,0,0,0.14);
+      border-radius: 14px;
+      padding: 10px 10px;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:10px;
+    }
+    .hitem .left{ min-width: 0; }
+    .hitem .name{
+      font-size: 12px;
+      color: rgba(255,255,255,0.72);
+      margin-bottom: 4px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow: ellipsis;
+    }
+    .hitem .main{
+      font-size: 16px;
+      font-weight: 650;
+      letter-spacing:-0.01em;
+      word-break: break-word;
+    }
+    .hitem .sub{
+      font-size: 12px;
+      color: rgba(255,255,255,0.50);
+      margin-top: 4px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow: ellipsis;
+    }
+    .hbtns{ display:flex; gap:8px; flex: 0 0 auto; align-items:center; }
+    .iconbtn{
+      width: 40px; height: 40px;
+      border-radius: 14px;
+      border: 1px solid var(--stroke);
+      background: rgba(255,255,255,0.06);
+      color: var(--muted);
+      cursor:pointer;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      transition: 160ms ease;
+      user-select:none;
+    }
+    .iconbtn:active{ transform: scale(0.985); }
+    .empty{ color: rgba(255,255,255,0.55); font-size: 13px; text-align:center; padding: 12px 10px 6px; }
+
+    /* Segmented toggle */
+    .seg{
+      display:inline-flex;
+      border: 1px solid var(--stroke);
+      background: rgba(255,255,255,0.06);
+      border-radius: 999px;
+      padding: 4px;
+      gap:4px;
+      user-select:none;
+    }
+    .seg button{
+      appearance:none;
+      border:none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor:pointer;
+      transition: 150ms ease;
+      white-space:nowrap;
+    }
+    .seg button.active{
+      color: var(--text);
+      background: rgba(118,183,255,0.18);
+      border: 1px solid rgba(118,183,255,0.28);
+    }
+
+    .toast{
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      background: rgba(0,0,0,0.65);
+      border: 1px solid rgba(255,255,255,0.16);
+      color: rgba(255,255,255,0.9);
+      padding: 10px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity:0;
+      pointer-events:none;
+      transition: 200ms ease;
+      backdrop-filter: blur(10px);
+    }
+    .toast.show{ opacity:1; }
+
+    button, input { -webkit-tap-highlight-color: transparent; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="title">
+        <h1>Calculadora de Porcentajes</h1>
+        <p class="subtitle">iPhone-adaptive. MXN automático, historial y modo Subtotal + IVA con toggles.</p>
+      </div>
+      <div class="pill"><span class="dot"></span>Pro</div>
+    </header>
+
+    <main class="card" id="calcCard">
+      <div class="topbar">
+        <div class="left">
+          <strong>Preferencias</strong>
+          <span>Se guardan en tu navegador.</span>
+        </div>
+        <div class="toggles">
+          <div>
+            <div style="font-size:12px;color:var(--muted);margin:0 0 6px;">Extra sobre</div>
+            <div class="seg" id="segExtraBase">
+              <button type="button" data-val="subtotal" class="active">Subtotal</button>
+              <button type="button" data-val="total_con_iva">Total con IVA</button>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:12px;color:var(--muted);margin:0 0 6px;">Resultados</div>
+            <div class="seg" id="segMoneyView">
+              <button type="button" data-val="mxn" class="active">MXN</button>
+              <button type="button" data-val="num">Número</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Modos">
+        <button class="tab" role="tab" aria-selected="true" data-tab="t1">X% de N</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="t2">¿Qué % es?</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="t3">Variación %</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="t4">+ / − %</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="t5">Subtotal + IVA</button>
+      </div>
+
+      <!-- Tab 1 -->
+      <section class="pane active" id="t1" role="tabpanel">
+        <div class="grid">
+          <div class="row">
+            <div>
+              <label for="p1">Porcentaje (%)</label>
+              <input inputmode="decimal" id="p1" placeholder="Ej: 16" />
+            </div>
+            <div>
+              <label for="n1">Número (N)</label>
+              <input inputmode="decimal" id="n1" placeholder="Ej: 131000" />
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="btn primary" id="calc1">Calcular</button>
+            <button class="btn ok" id="save1">Guardar</button>
+            <button class="btn ghost" id="clear1">Limpiar</button>
+            <button class="btn ghost" id="copy1">Copiar resultado</button>
+          </div>
+
+          <div class="result">
+            <div>
+              <div class="value" id="out1">—</div>
+              <div class="hint">Resultado de <span id="lbl1">X% de N</span></div>
+              <div class="mini" id="mini1"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 2 -->
+      <section class="pane" id="t2" role="tabpanel">
+        <div class="grid">
+          <div class="row">
+            <div>
+              <label for="a2">Parte (A)</label>
+              <input inputmode="decimal" id="a2" placeholder="Ej: 27000" />
+            </div>
+            <div>
+              <label for="b2">Total (B)</label>
+              <input inputmode="decimal" id="b2" placeholder="Ej: 131000" />
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="btn primary" id="calc2">Calcular</button>
+            <button class="btn ok" id="save2">Guardar</button>
+            <button class="btn ghost" id="clear2">Limpiar</button>
+            <button class="btn ghost" id="copy2">Copiar %</button>
+          </div>
+
+          <div class="result">
+            <div>
+              <div class="value" id="out2">—</div>
+              <div class="hint">Porcentaje que representa A de B</div>
+              <div class="mini" id="mini2"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3 -->
+      <section class="pane" id="t3" role="tabpanel">
+        <div class="grid">
+          <div class="row">
+            <div>
+              <label for="old3">Valor anterior</label>
+              <input inputmode="decimal" id="old3" placeholder="Ej: 100" />
+            </div>
+            <div>
+              <label for="new3">Valor nuevo</label>
+              <input inputmode="decimal" id="new3" placeholder="Ej: 125" />
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="btn primary" id="calc3">Calcular</button>
+            <button class="btn ok" id="save3">Guardar</button>
+            <button class="btn ghost" id="clear3">Limpiar</button>
+            <button class="btn ghost" id="copy3">Copiar %</button>
+          </div>
+
+          <div class="result">
+            <div>
+              <div class="value" id="out3">—</div>
+              <div class="hint">Cambio porcentual (nuevo vs anterior)</div>
+              <div class="mini" id="mini3"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 4 -->
+      <section class="pane" id="t4" role="tabpanel">
+        <div class="grid">
+          <div class="row">
+            <div>
+              <label for="base4">Base (N)</label>
+              <input inputmode="decimal" id="base4" placeholder="Ej: 131000" />
+            </div>
+            <div>
+              <label for="pct4">Porcentaje (%)</label>
+              <input inputmode="decimal" id="pct4" placeholder="Ej: 10" />
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="btn primary" id="add4">Aumentar</button>
+            <button class="btn primary" id="sub4">Disminuir</button>
+            <button class="btn ok" id="save4">Guardar</button>
+            <button class="btn ghost" id="clear4">Limpiar</button>
+            <button class="btn ghost" id="copy4">Copiar resultado</button>
+          </div>
+
+          <div class="result">
+            <div>
+              <div class="value" id="out4">—</div>
+              <div class="hint">Nuevo valor tras aplicar +/− %</div>
+              <div class="mini" id="mini4"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 5 -->
+      <section class="pane" id="t5" role="tabpanel">
+        <div class="grid">
+          <div class="row">
+            <div>
+              <label for="sub5">Subtotal</label>
+              <input inputmode="decimal" id="sub5" placeholder="Ej: 1000" />
+            </div>
+            <div>
+              <label for="iva5">IVA (%)</label>
+              <input inputmode="decimal" id="iva5" placeholder="Ej: 16" value="16" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="extra5">Extra (%) opcional (propina o descuento)</label>
+              <input inputmode="decimal" id="extra5" placeholder="Ej: 10 o -10" />
+            </div>
+            <div>
+              <label>Extra sobre</label>
+              <input id="baseExtra5" disabled value="Subtotal" />
+            </div>
+          </div>
+
+          <div class="actions">
+            <button class="btn primary" id="calc5">Calcular</button>
+            <button class="btn ok" id="save5">Guardar</button>
+            <button class="btn ghost" id="clear5">Limpiar</button>
+            <button class="btn ghost" id="copy5">Copiar resultado</button>
+          </div>
+
+          <div class="result">
+            <div style="width:100%">
+              <div class="value" id="out5">—</div>
+              <div class="hint">Total = Subtotal + IVA + Extra (si aplica)</div>
+              <div class="mini" id="mini5"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="card" id="historyCard">
+      <div class="history-head">
+        <div class="history-title">
+          <strong>Historial</strong>
+          <span>LocalStorage. Máximo 25.</span>
+        </div>
+        <div class="actions" style="margin:0">
+          <button class="btn ghost" id="clearHistory">Limpiar historial</button>
+        </div>
+      </div>
+      <div class="history-body">
+        <div class="hlist" id="hlist"></div>
+        <div class="empty" id="hempty" style="display:none">Aún no hay cálculos guardados.</div>
+      </div>
+    </aside>
+
+    <div class="footer-note">Tip: acepta números con comas o $ (ej. “$131,000.50”).</div>
+  </div>
+
+  <div class="toast" id="toast">Copiado</div>
+
+  <script>
+    // ========= Helpers =========
+    const $ = (id) => document.getElementById(id);
+
+    function parseNum(v){
+      if (v == null) return NaN;
+      const cleaned = String(v).trim().replace(/\s+/g,'').replace(/[$%]/g,'');
+      const hasComma = cleaned.includes(',');
+      const hasDot = cleaned.includes('.');
+      let normalized = cleaned;
+      if (hasComma && hasDot) normalized = cleaned.replace(/,/g,'');
+      else if (hasComma && !hasDot) normalized = cleaned.replace(/,/g,'.');
+      return Number(normalized);
+    }
+
+    function fmtNum(n){
+      if (!Number.isFinite(n)) return '—';
+      const s = n.toFixed(6).replace(/\.?0+$/,'');
+      const parts = s.split('.');
+      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      return parts.join('.');
+    }
+
+    function fmtPct(n){
+      if (!Number.isFinite(n)) return '—';
+      const s = n.toFixed(4).replace(/\.?0+$/,'');
+      return s + '%';
+    }
+
+    function fmtMXN(n){
+      if (!Number.isFinite(n)) return '—';
+      return new Intl.NumberFormat('es-MX', {
+        style: 'currency',
+        currency: 'MXN',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(n);
+    }
+
+    function toast(msg){
+      const t = $('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => t.classList.remove('show'), 1100);
+    }
+
+    async function copyText(text){
+      if (!text || text === '—') { toast('Nada que copiar'); return; }
+      try{
+        await navigator.clipboard.writeText(text);
+        toast('Copiado');
+      }catch(e){
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        toast('Copiado');
+      }
+    }
+
+    function nowStamp(){
+      const d = new Date();
+      return new Intl.DateTimeFormat('es-MX', {
+        year:'numeric', month:'short', day:'2-digit',
+        hour:'2-digit', minute:'2-digit'
+      }).format(d);
+    }
+
+    // ========= Preferences (toggles) =========
+    const PREF_KEY = 'pct_prefs_v1';
+    const prefs = loadPrefs();
+
+    function loadPrefs(){
+      try{
+        const raw = localStorage.getItem(PREF_KEY);
+        const p = raw ? JSON.parse(raw) : {};
+        return {
+          extraBase: p.extraBase || 'subtotal',   // 'subtotal' | 'total_con_iva'
+          moneyView: p.moneyView || 'mxn'         // 'mxn' | 'num'
+        };
+      }catch{
+        return { extraBase:'subtotal', moneyView:'mxn' };
+      }
+    }
+    function savePrefs(){
+      localStorage.setItem(PREF_KEY, JSON.stringify(prefs));
+    }
+
+    function setSeg(segId, value){
+      const seg = $(segId);
+      const btns = Array.from(seg.querySelectorAll('button'));
+      btns.forEach(b => b.classList.toggle('active', b.dataset.val === value));
+    }
+
+    function updatePrefUI(){
+      setSeg('segExtraBase', prefs.extraBase);
+      setSeg('segMoneyView', prefs.moneyView);
+      $('baseExtra5').value = (prefs.extraBase === 'total_con_iva') ? 'Total con IVA' : 'Subtotal';
+    }
+
+    function bindSeg(segId, onPick){
+      const seg = $(segId);
+      seg.addEventListener('click', (e) => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        onPick(btn.dataset.val);
+      });
+    }
+
+    bindSeg('segExtraBase', (val) => {
+      prefs.extraBase = val;
+      savePrefs();
+      updatePrefUI();
+      // refresh tab 5 if active/filled
+      run5();
+    });
+
+    bindSeg('segMoneyView', (val) => {
+      prefs.moneyView = val;
+      savePrefs();
+      // refresh money-like tabs
+      run1(); run4Preview(); run5();
+    });
+
+    // ========= Tabs =========
+    const tabs = Array.from(document.querySelectorAll('.tab'));
+    const panes = Array.from(document.querySelectorAll('.pane'));
+    function setActive(tabId){
+      tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === tabId)));
+      panes.forEach(p => p.classList.toggle('active', p.id === tabId));
+    }
+    tabs.forEach(btn => btn.addEventListener('click', () => setActive(btn.dataset.tab)));
+
+    // ========= History =========
+    const HISTORY_KEY = 'pct_history_v1';
+    const HISTORY_MAX = 25;
+
+    function loadHistory(){
+      try{
+        const raw = localStorage.getItem(HISTORY_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      }catch{
+        return [];
+      }
+    }
+    function saveHistoryArr(arr){
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(arr));
+    }
+    function pushHistory(item){
+      const arr = loadHistory();
+      arr.unshift(item);
+      saveHistoryArr(arr.slice(0, HISTORY_MAX));
+      renderHistory();
+      toast('Guardado');
+    }
+    function clearHistory(){
+      localStorage.removeItem(HISTORY_KEY);
+      renderHistory();
+      toast('Historial limpio');
+    }
+
+    function renderHistory(){
+      const list = $('hlist');
+      const empty = $('hempty');
+      const arr = loadHistory();
+
+      list.innerHTML = '';
+      empty.style.display = arr.length ? 'none' : 'block';
+
+      arr.forEach((it, idx) => {
+        const div = document.createElement('div');
+        div.className = 'hitem';
+
+        const left = document.createElement('div');
+        left.className = 'left';
+
+        const name = document.createElement('div');
+        name.className = 'name';
+        name.textContent = it.title || 'Cálculo';
+
+        const main = document.createElement('div');
+        main.className = 'main';
+        main.textContent = it.primary || '—';
+
+        const sub = document.createElement('div');
+        sub.className = 'sub';
+        sub.textContent = `${it.detail || ''} · ${it.time || ''}`.trim();
+
+        left.appendChild(name);
+        left.appendChild(main);
+        left.appendChild(sub);
+
+        const btns = document.createElement('div');
+        btns.className = 'hbtns';
+
+        const copyBtn = document.createElement('button');
+        copyBtn.className = 'iconbtn';
+        copyBtn.title = 'Copiar';
+        copyBtn.innerHTML = '⧉';
+        copyBtn.onclick = () => copyText(it.copyText || it.primary || '');
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'iconbtn';
+        delBtn.title = 'Eliminar';
+        delBtn.innerHTML = '🗑';
+        delBtn.onclick = () => {
+          const arr2 = loadHistory();
+          arr2.splice(idx,1);
+          saveHistoryArr(arr2);
+          renderHistory();
+          toast('Eliminado');
+        };
+
+        btns.appendChild(copyBtn);
+        btns.appendChild(delBtn);
+
+        div.appendChild(left);
+        div.appendChild(btns);
+        list.appendChild(div);
+      });
+    }
+
+    $('clearHistory').onclick = clearHistory;
+
+    // ========= Output formatter depending on prefs =========
+    function moneyOut(n){
+      if (!Number.isFinite(n)) return { main:'—', mini:'' };
+      if (prefs.moneyView === 'num'){
+        return { main: fmtNum(n), mini: 'Vista: Número' };
+      }
+      return { main: fmtMXN(n), mini: 'Vista: MXN' };
+    }
+
+    // ========= Calculations =========
+
+    // Tab 1: X% de N
+    function run1(){
+      const p = parseNum($('p1').value);
+      const n = parseNum($('n1').value);
+      const out = (p/100) * n;
+
+      $('lbl1').textContent = `${fmtPct(p)} de ${fmtNum(n)}`;
+
+      const o = moneyOut(out);
+      $('out1').textContent = o.main;
+      $('mini1').textContent = Number.isFinite(out) ? `Número: ${fmtNum(out)} · ${o.mini}` : '';
+
+      return { p, n, out };
+    }
+    $('calc1').onclick = run1;
+    $('clear1').onclick = () => { $('p1').value=''; $('n1').value=''; $('out1').textContent='—'; $('lbl1').textContent='X% de N'; $('mini1').textContent=''; };
+    $('copy1').onclick = () => copyText($('out1').textContent);
+    $('save1').onclick = () => {
+      const r = run1();
+      if (!Number.isFinite(r.out)) return toast('Completa los campos');
+      const primary = moneyOut(r.out).main;
+      pushHistory({
+        title: 'X% de N',
+        primary,
+        detail: `${fmtPct(r.p)} de ${fmtNum(r.n)}`,
+        time: nowStamp(),
+        copyText: primary
+      });
+    };
+    ['p1','n1'].forEach(id => $(id).addEventListener('input', run1));
+
+    // Tab 2: ¿Qué % es A de B?
+    function run2(){
+      const a = parseNum($('a2').value);
+      const b = parseNum($('b2').value);
+      const out = (b === 0) ? NaN : (a/b)*100;
+      $('out2').textContent = fmtPct(out);
+      $('mini2').textContent = (Number.isFinite(out) ? `A=${fmtNum(a)} · B=${fmtNum(b)}` : '');
+      return { a, b, out };
+    }
+    $('calc2').onclick = run2;
+    $('clear2').onclick = () => { $('a2').value=''; $('b2').value=''; $('out2').textContent='—'; $('mini2').textContent=''; };
+    $('copy2').onclick = () => copyText($('out2').textContent);
+    $('save2').onclick = () => {
+      const r = run2();
+      if (!Number.isFinite(r.out)) return toast('Completa los campos');
+      pushHistory({
+        title: '¿Qué % es?',
+        primary: fmtPct(r.out),
+        detail: `A=${fmtNum(r.a)} de B=${fmtNum(r.b)}`,
+        time: nowStamp(),
+        copyText: fmtPct(r.out)
+      });
+    };
+    ['a2','b2'].forEach(id => $(id).addEventListener('input', run2));
+
+    // Tab 3: Variación %
+    function run3(){
+      const oldV = parseNum($('old3').value);
+      const newV = parseNum($('new3').value);
+      const out = (oldV === 0) ? NaN : ((newV - oldV)/oldV)*100;
+      $('out3').textContent = fmtPct(out);
+      $('mini3').textContent = (Number.isFinite(out) ? `Anterior=${fmtNum(oldV)} · Nuevo=${fmtNum(newV)}` : '');
+      return { oldV, newV, out };
+    }
+    $('calc3').onclick = run3;
+    $('clear3').onclick = () => { $('old3').value=''; $('new3').value=''; $('out3').textContent='—'; $('mini3').textContent=''; };
+    $('copy3').onclick = () => copyText($('out3').textContent);
+    $('save3').onclick = () => {
+      const r = run3();
+      if (!Number.isFinite(r.out)) return toast('Completa los campos');
+      pushHistory({
+        title: 'Variación %',
+        primary: fmtPct(r.out),
+        detail: `${fmtNum(r.oldV)} → ${fmtNum(r.newV)}`,
+        time: nowStamp(),
+        copyText: fmtPct(r.out)
+      });
+    };
+    ['old3','new3'].forEach(id => $(id).addEventListener('input', run3));
+
+    // Tab 4: + / - %
+    function compute4(sign){
+      const base = parseNum($('base4').value);
+      const pct = parseNum($('pct4').value);
+      const factor = 1 + (sign * (pct/100));
+      const out = base * factor;
+
+      const o = moneyOut(out);
+      $('out4').textContent = o.main;
+
+      const label = sign === 1 ? `+${fmtPct(pct)}` : `-${fmtPct(pct)}`;
+      $('mini4').textContent = Number.isFinite(out) ? `${fmtNum(base)} ${label} = ${fmtNum(out)} · ${o.mini}` : '';
+
+      return { base, pct, out, sign };
+    }
+    function run4Preview(){ compute4(+1); }
+
+    $('add4').onclick = () => compute4(+1);
+    $('sub4').onclick = () => compute4(-1);
+    $('clear4').onclick = () => { $('base4').value=''; $('pct4').value=''; $('out4').textContent='—'; $('mini4').textContent=''; };
+    $('copy4').onclick = () => copyText($('out4').textContent);
+    $('save4').onclick = () => {
+      const r = compute4(+1);
+      if (!Number.isFinite(r.out)) return toast('Completa los campos');
+      const primary = moneyOut(r.out).main;
+      pushHistory({
+        title: '+ / − %',
+        primary,
+        detail: `Base=${fmtNum(r.base)} · %=${fmtPct(r.pct)} (guardado como +)`,
+        time: nowStamp(),
+        copyText: primary
+      });
+    };
+    ['base4','pct4'].forEach(id => $(id).addEventListener('input', run4Preview));
+
+    // Tab 5: Subtotal + IVA (+ extra)
+    function run5(){
+      const subtotal = parseNum($('sub5').value);
+      const ivaPct = parseNum($('iva5').value);
+      const extraPct = parseNum($('extra5').value); // can be NaN
+
+      $('baseExtra5').value = (prefs.extraBase === 'total_con_iva') ? 'Total con IVA' : 'Subtotal';
+
+      const iva = (ivaPct/100) * subtotal;
+      const baseExtra = (prefs.extraBase === 'total_con_iva') ? (subtotal + iva) : subtotal;
+      const extra = Number.isFinite(extraPct) ? (extraPct/100) * baseExtra : 0;
+
+      const total = subtotal + iva + extra;
+
+      const o = moneyOut(total);
+      $('out5').textContent = o.main;
+
+      const lines = [];
+      if (Number.isFinite(subtotal)) lines.push(`Subtotal: ${fmtMXN(subtotal)} (${fmtNum(subtotal)})`);
+      if (Number.isFinite(ivaPct)) lines.push(`IVA (${fmtPct(ivaPct)}): ${fmtMXN(iva)} (${fmtNum(iva)})`);
+      if (Number.isFinite(extraPct)) lines.push(`Extra (${fmtPct(extraPct)}): ${fmtMXN(extra)} (${fmtNum(extra)}) · ${prefs.extraBase === 'total_con_iva' ? 'sobre total c/IVA' : 'sobre subtotal'}`);
+      if (Number.isFinite(total)) lines.push(`Vista: ${o.mini}`);
+      $('mini5').textContent = lines.join(' · ');
+
+      return { subtotal, ivaPct, iva, extraPct, extra, total };
+    }
+
+    $('calc5').onclick = run5;
+    $('clear5').onclick = () => { $('sub5').value=''; $('iva5').value='16'; $('extra5').value=''; $('out5').textContent='—'; $('mini5').textContent=''; };
+    $('copy5').onclick = () => copyText($('out5').textContent);
+    $('save5').onclick = () => {
+      const r = run5();
+      if (!Number.isFinite(r.total)) return toast('Completa el subtotal');
+      const primary = moneyOut(r.total).main;
+      const detail = `Sub=${fmtNum(r.subtotal)} · IVA=${fmtPct(r.ivaPct)}${Number.isFinite(r.extraPct) ? ` · Extra=${fmtPct(r.extraPct)} (${prefs.extraBase})` : ''}`;
+      pushHistory({
+        title: 'Subtotal + IVA',
+        primary,
+        detail,
+        time: nowStamp(),
+        copyText: primary
+      });
+    };
+    ['sub5','iva5','extra5'].forEach(id => $(id).addEventListener('input', run5));
+
+    // Enter to calculate on focused pane
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      const active = document.querySelector('.pane.active')?.id;
+      if (active === 't1') run1();
+      if (active === 't2') run2();
+      if (active === 't3') run3();
+      if (active === 't4') compute4(+1);
+      if (active === 't5') run5();
+    });
+
+    // Init
+    updatePrefUI();
+    renderHistory();
+    run1();
+    run4Preview();
+    run5();
+  </script>
+</body>
+</html>
